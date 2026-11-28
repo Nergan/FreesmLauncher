@@ -301,6 +301,8 @@ auto ResourceUpdateDialog::ensureMetadata() -> bool
             case ModPlatform::ResourceProvider::FLAME:
                 flameTmp.push_back(resource);
                 break;
+            case ModPlatform::ResourceProvider::NEXUS:
+                break;
         }
     };
 
@@ -409,6 +411,8 @@ void ResourceUpdateDialog::onMetadataEnsured(Resource* resource)
         case ModPlatform::ResourceProvider::FLAME:
             m_flameToUpdate.push_back(resource);
             break;
+        case ModPlatform::ResourceProvider::NEXUS:
+            break;
     }
 }
 
@@ -418,6 +422,8 @@ ModPlatform::ResourceProvider next(ModPlatform::ResourceProvider p)
         case ModPlatform::ResourceProvider::MODRINTH:
             return ModPlatform::ResourceProvider::FLAME;
         case ModPlatform::ResourceProvider::FLAME:
+            return ModPlatform::ResourceProvider::MODRINTH;
+        case ModPlatform::ResourceProvider::NEXUS:
             return ModPlatform::ResourceProvider::MODRINTH;
     }
 

@@ -43,6 +43,7 @@
 
 #include "ui/pages/modplatform/flame/FlameResourcePages.h"
 #include "ui/pages/modplatform/modrinth/ModrinthResourcePages.h"
+#include "ui/pages/modplatform/nexus/NexusResourcePages.h"
 
 #include "modplatform/flame/FlameAPI.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
@@ -318,6 +319,10 @@ QList<BasePage*> ModDownloadDialog::getPages()
         pages.append(page);
     }
 
+    auto* nexusPage = NexusModPage::create(this, *m_instance);
+    nexusPage->setSuppressInitialSearch(m_suppressInitialSearch);
+    pages.append(nexusPage);
+
     return pages;
 }
 
@@ -438,6 +443,9 @@ void ResourceDownloadDialog::setResourceMetadata(const std::shared_ptr<Metadata:
             break;
         case ModPlatform::ResourceProvider::FLAME:
             selectPage(Flame::id());
+            break;
+        case ModPlatform::ResourceProvider::NEXUS:
+            selectPage(Nexus::id());
             break;
     }
 

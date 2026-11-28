@@ -15,6 +15,8 @@
 
 class FlameAPI : public ResourceAPI {
    public:
+    auto provider() const -> ModPlatform::ResourceProvider override { return ModPlatform::ResourceProvider::FLAME; }
+
     QString getModFileChangelog(int modId, int fileId);
     QString getModDescription(int modId);
 

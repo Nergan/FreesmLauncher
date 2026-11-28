@@ -192,6 +192,10 @@ void V1::updateModIndex(const QDir& index_dir, Mod& mod)
                 { "version", mod.version().toString().toStdString() },
             };
             break;
+        case (ModPlatform::ResourceProvider::NEXUS):
+            // Free Nexus accounts cannot obtain an API download URL, so there is nothing to track for updates.
+            qCritical() << QString("Did not write update metadata for %1 because Nexus Mods has no download link.").arg(normalized_fname);
+            return;
     }
 
     toml::array loaders;

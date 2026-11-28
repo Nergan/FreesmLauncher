@@ -14,6 +14,8 @@
 
 class ModrinthAPI : public ResourceAPI {
    public:
+    auto provider() const -> ModPlatform::ResourceProvider override { return ModPlatform::ResourceProvider::MODRINTH; }
+
     std::pair<Task::Ptr, QByteArray*> currentVersion(const QString& hash, const QString& hash_format) const;
 
     std::pair<Task::Ptr, QByteArray*> currentVersions(const QStringList& hashes, QString hash_format) const;

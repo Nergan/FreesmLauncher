@@ -57,6 +57,8 @@ class ResourceAPI {
    public:
     virtual ~ResourceAPI() = default;
 
+    virtual auto provider() const -> ModPlatform::ResourceProvider = 0;
+
     struct SortingMethod {
         // The index of the sorting method. Used to allow for arbitrary ordering in the list of methods.
         // Used by Flame in the API request.
@@ -119,11 +121,11 @@ class ResourceAPI {
     virtual std::pair<Task::Ptr, QByteArray*> getProjects(QStringList addonIds) const = 0;
 
     virtual Task::Ptr getProjectInfo(ProjectInfoArgs&&, Callback<ModPlatform::IndexedPack::Ptr>&&, bool askRetry = true) const;
-    Task::Ptr getProjectVersions(VersionSearchArgs&& args, Callback<QVector<ModPlatform::IndexedVersion>>&& callbacks) const;
+    virtual Task::Ptr getProjectVersions(VersionSearchArgs&& args, Callback<QVector<ModPlatform::IndexedVersion>>&& callbacks) const;
     virtual Task::Ptr getDependencyVersion(DependencySearchArgs&&, Callback<ModPlatform::IndexedVersion>&&) const;
 
    protected:
-    inline QString debugName() const { return "External resource API"; }
+    virtual QString debugName() const { return "External resource API"; }
 
     QString mapMCVersionToModrinth(Version v) const;
 

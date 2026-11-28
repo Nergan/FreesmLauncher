@@ -65,6 +65,8 @@ const char* ProviderCapabilities::name(ResourceProvider p)
             return "modrinth";
         case ResourceProvider::FLAME:
             return "curseforge";
+        case ResourceProvider::NEXUS:
+            return "nexus";
     }
     return {};
 }
@@ -76,6 +78,8 @@ QString ProviderCapabilities::readableName(ResourceProvider p)
             return "Modrinth";
         case ResourceProvider::FLAME:
             return "CurseForge";
+        case ResourceProvider::NEXUS:
+            return "Nexus Mods";
     }
     return {};
 }
@@ -88,14 +92,27 @@ QStringList ProviderCapabilities::hashType(ResourceProvider p)
         case ResourceProvider::FLAME:
             // Try newer formats first, fall back to old format
             return { "sha1", "md5", "murmur2" };
+        case ResourceProvider::NEXUS:
+            return { "md5" };
     }
     return {};
 }
 
 QString getMetaURL(ResourceProvider provider, QVariant projectID)
 {
-    return ((provider == ModPlatform::ResourceProvider::FLAME) ? "https://www.curseforge.com/projects/" : "https://modrinth.com/mod/") +
-           projectID.toString();
+    QString base;
+    switch (provider) {
+        case ResourceProvider::FLAME:
+            base = "https://www.curseforge.com/projects/";
+            break;
+        case ResourceProvider::NEXUS:
+            base = "https://www.nexusmods.com/minecraft/mods/";
+            break;
+        case ResourceProvider::MODRINTH:
+            base = "https://modrinth.com/mod/";
+            break;
+    }
+    return base + projectID.toString();
 }
 
 auto getModLoaderAsString(ModLoaderType type) -> const QString

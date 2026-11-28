@@ -57,6 +57,41 @@
 
 namespace ResourceDownload {
 
+bool isHttpUrl(const QString& url)
+{
+    return url.startsWith("https://") || url.startsWith("http://");
+}
+
+bool hasHttpDownload(const ModPlatform::IndexedPack& pack)
+{
+    if (!pack.versionsLoaded)
+        return false;
+    for (const auto& version : pack.versions) {
+        if (isHttpUrl(version.downloadUrl))
+            return true;
+    }
+    return false;
+}
+
+// Nexus search can list a mod, but free accounts do not get an API download URL.
+// nxm:// is intentionally not treated as a download.
+bool preferWebsite(const ModPlatform::IndexedPack::Ptr& pack)
+{
+    if (!pack || pack->provider != ModPlatform::ResourceProvider::NEXUS || pack->websiteUrl.isEmpty())
+        return false;
+    return !hasHttpDownload(*pack);
+}
+
+void openPackWebsite(const ModPlatform::IndexedPack& pack)
+{
+    const QUrl url(pack.websiteUrl);
+    if (!isHttpUrl(url.toString())) {
+        qWarning() << "Refusing to open a non-http URL for" << pack.name;
+        return;
+    }
+    QDesktopServices::openUrl(url);
+}
+
 ResourcePage::ResourcePage(ResourceDownloadDialog* parent, BaseInstance& baseInstance)
     : QWidget(parent), m_baseInstance(baseInstance), m_ui(new Ui::ResourcePage), m_parentDialog(parent), m_fetchProgress(this, false)
 {
@@ -233,6 +268,13 @@ void ResourcePage::updateUi(const QModelIndex& index)
         text += "<br>" + tr(" by ") + authorStrs.join(", ");
     }
 
+    if (currentPack->provider == ModPlatform::ResourceProvider::NEXUS) {
+        text += "<br><br>" +
+                tr("Direct download is not available for free Nexus Mods accounts. "
+                   "Use <b>Open on Nexus Mods</b> to download the files in the browser. "
+                   "nxm:// links are not used. Nexus does not provide a Minecraft version or mod loader.");
+    }
+
     if (currentPack->extraDataLoaded) {
         if (currentPack->extraData.status == "archived") {
             text += "<br><br>" + tr("<b>This project has been archived. It will not receive any further updates unless the author decides "
@@ -279,6 +321,12 @@ void ResourcePage::updateUi(const QModelIndex& index)
 
 void ResourcePage::updateSelectionButton()
 {
+    if (auto currentPack = getCurrentPack(); preferWebsite(currentPack)) {
+        m_ui->resourceSelectionButton->setEnabled(isOpened);
+        m_ui->resourceSelectionButton->setText(tr("Open on Nexus Mods"));
+        return;
+    }
+
     if (!isOpened || m_selectedVersionIndex < 0) {
         m_ui->resourceSelectionButton->setEnabled(false);
         return;
@@ -329,9 +377,18 @@ void ResourcePage::versionListUpdated(const QModelIndex& index)
             }
         }
         if (m_ui->versionSelectionBox->count() == 0) {
-            m_ui->versionSelectionBox->addItem(tr("No valid version found."), QVariant(-1));
-            m_ui->resourceSelectionButton->setText(tr("Cannot select invalid version :("));
+            if (preferWebsite(currentPack)) {
+                m_ui->versionSelectionBox->addItem(tr("No direct download"), QVariant(-1));
+                m_ui->resourceSelectionButton->setEnabled(true);
+                m_ui->resourceSelectionButton->setText(tr("Open on Nexus Mods"));
+            } else {
+                m_ui->versionSelectionBox->addItem(tr("No valid version found."), QVariant(-1));
+                m_ui->resourceSelectionButton->setText(tr("Cannot select invalid version :("));
+            }
         }
+
+        if (preferWebsite(currentPack))
+            updateUi(index);
 
         if (m_enableQueue.contains(index.row())) {
             m_enableQueue.remove(index.row());
@@ -355,8 +412,13 @@ void ResourcePage::onSelectionChanged(QModelIndex curr, [[maybe_unused]] QModelI
 
     bool requestLoad = false;
     if (!currentPack || !currentPack->versionsLoaded) {
-        m_ui->resourceSelectionButton->setText(tr("Loading versions..."));
-        m_ui->resourceSelectionButton->setEnabled(false);
+        if (preferWebsite(currentPack)) {
+            m_ui->resourceSelectionButton->setText(tr("Open on Nexus Mods"));
+            m_ui->resourceSelectionButton->setEnabled(true);
+        } else {
+            m_ui->resourceSelectionButton->setText(tr("Loading versions..."));
+            m_ui->resourceSelectionButton->setEnabled(false);
+        }
 
         requestLoad = true;
     } else {
@@ -416,11 +478,16 @@ void ResourcePage::removeResourceFromPage(const QString& name)
 
 void ResourcePage::onResourceSelected()
 {
+    auto currentPack = getCurrentPack();
+    if (preferWebsite(currentPack)) {
+        openPackWebsite(*currentPack);
+        return;
+    }
+
     if (m_selectedVersionIndex < 0) {
         return;
     }
 
-    auto currentPack = getCurrentPack();
     if (!currentPack || !currentPack->versionsLoaded || currentPack->versions.size() < m_selectedVersionIndex) {
         return;
     }
@@ -447,6 +514,10 @@ void ResourcePage::onResourceToggle(const QModelIndex& index)
 {
     const bool isSelected = index == m_ui->packView->currentIndex();
     auto pack = m_model->data(index, Qt::UserRole).value<ModPlatform::IndexedPack::Ptr>();
+    if (preferWebsite(pack)) {
+        openPackWebsite(*pack);
+        return;
+    }
 
     if (pack->versionsLoaded) {
         if (pack->isAnyVersionSelected()) {
