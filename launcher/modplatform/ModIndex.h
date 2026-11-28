@@ -23,6 +23,7 @@
 #include <QMetaType>
 #include <QString>
 #include <QVariant>
+#include <algorithm>
 #include <compare>
 #include <cstdint>
 #include <memory>
@@ -181,6 +182,9 @@ struct IndexedPack {
     bool extraDataLoaded = true;
     ExtraPackData extraData;
 
+    // Other provider listings merged into this search row. Does not include this pack.
+    QList<Ptr> alternates;
+
     // For internal use, not provided by APIs
     bool isVersionSelected(int index) const
     {
@@ -192,11 +196,15 @@ struct IndexedPack {
     }
     bool isAnyVersionSelected() const
     {
-        if (!versionsLoaded) {
-            return false;
+        if (versionsLoaded &&
+            std::any_of(versions.constBegin(), versions.constEnd(), [](const auto& version) { return version.is_currently_selected; })) {
+            return true;
         }
-
-        return std::any_of(versions.constBegin(), versions.constEnd(), [](const auto& v) { return v.is_currently_selected; });
+        for (const auto& alternate : alternates) {
+            if (alternate && alternate.get() != this && alternate->isAnyVersionSelected())
+                return true;
+        }
+        return false;
     }
 };
 

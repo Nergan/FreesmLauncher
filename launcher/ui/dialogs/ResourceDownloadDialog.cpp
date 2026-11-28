@@ -41,9 +41,15 @@
 
 #include "ui/pages/modplatform/ResourcePage.h"
 
+#include "ui/pages/modplatform/aggregated/AggregatedModPage.h"
 #include "ui/pages/modplatform/flame/FlameResourcePages.h"
 #include "ui/pages/modplatform/modrinth/ModrinthResourcePages.h"
 #include "ui/pages/modplatform/nexus/NexusResourcePages.h"
+
+#include "modplatform/nexus/NexusAPI.h"
+
+#include <memory>
+#include <vector>
 
 #include "modplatform/flame/FlameAPI.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
@@ -307,6 +313,18 @@ QList<BasePage*> ModDownloadDialog::getPages()
     QList<BasePage*> pages;
 
     auto loaders = static_cast<MinecraftInstance*>(m_instance)->getPackProfile()->getSupportedModLoaders().value_or(ModPlatform::ModLoaderTypes(0));
+
+    std::vector<std::unique_ptr<ResourceAPI>> aggregated;
+    if (ModrinthAPI::validateModLoaders(loaders))
+        aggregated.push_back(std::make_unique<ModrinthAPI>());
+    if (APPLICATION->capabilities() & Application::SupportsFlame && FlameAPI::validateModLoaders(loaders))
+        aggregated.push_back(std::make_unique<FlameAPI>());
+    aggregated.push_back(std::make_unique<NexusAPI>());
+    if (aggregated.size() >= 2) {
+        auto* page = AggregatedModPage::create(this, *m_instance, std::move(aggregated));
+        page->setSuppressInitialSearch(m_suppressInitialSearch);
+        pages.append(page);
+    }
 
     if (ModrinthAPI::validateModLoaders(loaders)) {
         auto* page = ModrinthModPage::create(this, *m_instance);

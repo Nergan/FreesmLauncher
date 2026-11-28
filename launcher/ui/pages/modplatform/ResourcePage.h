@@ -19,6 +19,7 @@ class ResourcePage;
 }
 
 class BaseInstance;
+class QComboBox;
 
 namespace ResourceDownload {
 
@@ -83,6 +84,7 @@ class ResourcePage : public QWidget, public BasePage {
                                    QString downloadReason = "standalone");
 
     virtual void modelReset();
+    void updateProviderBox();
 
     QList<DownloadTaskPtr> selectedPacks() { return m_model->selectedPacks(); }
     bool hasSelectedPacks() { return !(m_model->selectedPacks().isEmpty()); }
@@ -98,6 +100,7 @@ class ResourcePage : public QWidget, public BasePage {
     void onVersionSelectionChanged(int index);
     void onResourceSelected();
     void onResourceToggle(const QModelIndex& index);
+    void onProviderBoxChanged(int index);
 
     /** Associates regex expressions to pages in the order they're given in the map. */
     virtual QMap<QString, QString> urlHandlers() const = 0;
@@ -122,6 +125,9 @@ class ResourcePage : public QWidget, public BasePage {
     bool m_doNotJumpToMod = false;
 
     QSet<int> m_enableQueue;
+
+    QComboBox* m_providerBox = nullptr;
+    bool m_updatingProviderBox = false;
 
    private:
     bool m_suppressInitialSearch = false;

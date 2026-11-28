@@ -91,6 +91,9 @@ void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
         if (isInstalled) {
             title = tr("%1 [installed]").arg(title);
         }
+        const auto providers = index.data(UserDataTypes::PROVIDERS).toString();
+        if (!providers.isEmpty())
+            title = tr("%1 · %2", "mod name and aggregators that list it").arg(title, providers);
 
         font.setPointSize(font.pointSize() + 2);
         painter->setFont(font);

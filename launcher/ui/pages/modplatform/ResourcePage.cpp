@@ -39,9 +39,11 @@
 
 #include "ResourcePage.h"
 #include "modplatform/ModIndex.h"
+#include "modplatform/helpers/ProjectMatch.h"
 #include "ui_ResourcePage.h"
 
 #include <StringUtils.h>
+#include <QComboBox>
 #include <QDesktopServices>
 #include <QKeyEvent>
 #include <QMessageBox>
@@ -125,6 +127,12 @@ ResourcePage::ResourcePage(ResourceDownloadDialog* parent, BaseInstance& baseIns
 
     connect(m_ui->packView, &QAbstractItemView::doubleClicked, this, &ResourcePage::onResourceToggle);
     connect(delegate, &ProjectItemDelegate::checkboxClicked, this, &ResourcePage::onResourceToggle);
+
+    m_providerBox = new QComboBox(this);
+    m_providerBox->setVisible(false);
+    m_providerBox->setToolTip(tr("Aggregators that list this mod"));
+    m_ui->gridLayout_4->addWidget(m_providerBox, 1, 0, 1, 2);
+    connect(m_providerBox, &QComboBox::currentIndexChanged, this, &ResourcePage::onProviderBoxChanged);
 }
 
 ResourcePage::~ResourcePage()
@@ -439,6 +447,51 @@ void ResourcePage::onSelectionChanged(QModelIndex curr, [[maybe_unused]] QModelI
     }
 
     updateUi(curr);
+    updateProviderBox();
+}
+
+void ResourcePage::updateProviderBox()
+{
+    if (!m_providerBox)
+        return;
+
+    m_updatingProviderBox = true;
+    m_providerBox->clear();
+    auto pack = getCurrentPack();
+    if (!pack || pack->alternates.isEmpty()) {
+        m_providerBox->setVisible(false);
+        m_updatingProviderBox = false;
+        return;
+    }
+
+    QList<ModPlatform::IndexedPack::Ptr> listings;
+    listings.append(pack);
+    for (const auto& alternate : pack->alternates) {
+        if (alternate)
+            listings.append(alternate);
+    }
+    std::sort(listings.begin(), listings.end(), [](const ModPlatform::IndexedPack::Ptr& left, const ModPlatform::IndexedPack::Ptr& right) {
+        return ModPlatform::providerRank(left->provider) < ModPlatform::providerRank(right->provider);
+    });
+    for (const auto& listing : listings) {
+        m_providerBox->addItem(ModPlatform::ProviderCapabilities::readableName(listing->provider), static_cast<int>(listing->provider));
+    }
+    const int current = m_providerBox->findData(static_cast<int>(pack->provider));
+    if (current >= 0)
+        m_providerBox->setCurrentIndex(current);
+    m_providerBox->setVisible(true);
+    m_updatingProviderBox = false;
+}
+
+void ResourcePage::onProviderBoxChanged(int index)
+{
+    if (m_updatingProviderBox || !m_providerBox || index < 0)
+        return;
+    const auto provider = static_cast<ModPlatform::ResourceProvider>(m_providerBox->itemData(index).toInt());
+    const QModelIndex current = m_ui->packView->currentIndex();
+    if (!current.isValid() || !m_model->activateListing(current, provider))
+        return;
+    onSelectionChanged(current, {});
 }
 
 void ResourcePage::onVersionSelectionChanged(int index)
@@ -469,6 +522,7 @@ void ResourcePage::addResourceToPage(ModPlatform::IndexedPack::Ptr pack,
 void ResourcePage::modelReset()
 {
     m_enableQueue.clear();
+    updateProviderBox();
 }
 
 void ResourcePage::removeResourceFromPage(const QString& name)

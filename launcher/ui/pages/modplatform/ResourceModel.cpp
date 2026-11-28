@@ -106,6 +106,7 @@ QHash<int, QByteArray> ResourceModel::roleNames() const
     roles[UserDataTypes::TITLE] = "title";
     roles[UserDataTypes::DESCRIPTION] = "description";
     roles[UserDataTypes::INSTALLED] = "installed";
+    roles[UserDataTypes::PROVIDERS] = "providers";
 
     return roles;
 }
@@ -235,7 +236,7 @@ void ResourceModel::loadEntry(const QModelIndex& entry)
             };
         }
 
-        if (auto job = m_api->getProjectVersions(std::move(args), std::move(callbacks)); job) {
+        if (auto job = apiFor(pack->provider)->getProjectVersions(std::move(args), std::move(callbacks)); job) {
             runInfoJob(job);
         }
     }
@@ -263,10 +264,22 @@ void ResourceModel::loadEntry(const QModelIndex& entry)
             qCritical() << tr("The request was aborted for an unknown reason");
         };
 
-        if (auto job = m_api->getProjectInfo(std::move(args), std::move(callbacks)); job) {
+        if (auto job = apiFor(pack->provider)->getProjectInfo(std::move(args), std::move(callbacks)); job) {
             runInfoJob(job);
         }
     }
+}
+
+ResourceAPI* ResourceModel::apiFor(ModPlatform::ResourceProvider) const
+{
+    return m_api.get();
+}
+
+bool ResourceModel::activateListing(const QModelIndex& index, ModPlatform::ResourceProvider provider)
+{
+    if (!index.isValid() || index.row() < 0 || index.row() >= m_packs.size() || !m_packs[index.row()])
+        return false;
+    return m_packs[index.row()]->provider == provider;
 }
 
 void ResourceModel::refresh()
@@ -543,11 +556,16 @@ void ResourceModel::removePack(const QString& rem)
     if (pack == m_packs.end()) {  // ignore it if is not in the current search
         return;
     }
-    if (!pack->get()->versionsLoaded) {
-        return;
-    }
-    for (auto& ver : pack->get()->versions) {
-        ver.is_currently_selected = false;
+    auto clearSelected = [](ModPlatform::IndexedPack& selected) {
+        if (!selected.versionsLoaded)
+            return;
+        for (auto& ver : selected.versions)
+            ver.is_currently_selected = false;
+    };
+    clearSelected(**pack);
+    for (const auto& alternate : (*pack)->alternates) {
+        if (alternate)
+            clearSelected(*alternate);
     }
 }
 

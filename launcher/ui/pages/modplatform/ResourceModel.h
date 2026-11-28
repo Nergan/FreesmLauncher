@@ -51,7 +51,10 @@ class ResourceModel : public QAbstractListModel {
     bool hasActiveInfoJob() const { return m_current_info_job.isRunning(); }
     Task::Ptr activeSearchJob() { return hasActiveSearchJob() ? m_current_search_job : nullptr; }
 
-    auto getSortingMethods() const { return m_api->getSortingMethods(); }
+    virtual auto getSortingMethods() const -> QList<ResourceAPI::SortingMethod> { return m_api->getSortingMethods(); }
+
+    /** Selects another provider listing merged into this row. Default models have one listing. */
+    virtual bool activateListing(const QModelIndex& index, ModPlatform::ResourceProvider provider);
 
     virtual QVariant getInstalledPackVersion(ModPlatform::IndexedPack::Ptr) const { return {}; }
     /** Whether the version is opted out or not. Currently only makes sense in CF. */
@@ -86,7 +89,7 @@ class ResourceModel : public QAbstractListModel {
     virtual void loadEntry(const QModelIndex&);
 
     /** Schedule a refresh, clearing the current state. */
-    void refresh();
+    virtual void refresh();
 
     /** Gets the icon at the URL for the given index. If it's not fetched yet, fetch it and update when fisinhed. */
     std::optional<QIcon> getIcon(QModelIndex&, const QUrl&);
@@ -109,6 +112,8 @@ class ResourceModel : public QAbstractListModel {
     auto getCurrentSortingMethodByIndex() const -> std::optional<ResourceAPI::SortingMethod>;
 
     virtual bool isPackInstalled(ModPlatform::IndexedPack::Ptr) const { return false; }
+
+    virtual auto apiFor(ModPlatform::ResourceProvider provider) const -> ResourceAPI*;
 
    protected:
     /* Basic search parameters */
@@ -140,6 +145,8 @@ class ResourceModel : public QAbstractListModel {
     void searchRequestSucceeded(QList<ModPlatform::IndexedPack::Ptr>&);
     void searchRequestForOneSucceeded(ModPlatform::IndexedPack::Ptr);
     void searchRequestFailed(QString reason, int network_error_code);
+
+   protected:
     void searchRequestAborted();
 
     void versionRequestSucceeded(QVector<ModPlatform::IndexedVersion>&, QVariant, const QModelIndex&);
@@ -149,6 +156,7 @@ class ResourceModel : public QAbstractListModel {
    signals:
     void versionListUpdated(const QModelIndex& index);
     void projectInfoUpdated(const QModelIndex& index);
+    void providerListingsChanged(const QModelIndex& index);
 };
 
 }  // namespace ResourceDownload

@@ -541,6 +541,8 @@ set(API_SOURCES
     modplatform/nexus/NexusAPI.cpp
     modplatform/helpers/HashUtils.h
     modplatform/helpers/HashUtils.cpp
+    modplatform/helpers/ProjectMatch.h
+    modplatform/helpers/ProjectMatch.cpp
     modplatform/helpers/OverrideUtils.h
     modplatform/helpers/OverrideUtils.cpp
 
@@ -1107,6 +1109,11 @@ SET(LAUNCHER_SOURCES
 
     ui/pages/modplatform/nexus/NexusResourcePages.cpp
     ui/pages/modplatform/nexus/NexusResourcePages.h
+
+    ui/pages/modplatform/aggregated/AggregatedModModel.cpp
+    ui/pages/modplatform/aggregated/AggregatedModModel.h
+    ui/pages/modplatform/aggregated/AggregatedModPage.cpp
+    ui/pages/modplatform/aggregated/AggregatedModPage.h
 
     # GUI - dialogs
     ui/dialogs/AboutDialog.cpp
