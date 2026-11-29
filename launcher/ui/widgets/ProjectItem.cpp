@@ -113,8 +113,11 @@ void ProjectItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& o
 
         qreal height = 0;
         auto cut_text = viewItemTextLayout(text_layout, remaining_width, height);
+        if (cut_text.isEmpty()) {
+            painter->restore();
+            return;
+        }
 
-        // Get first line unconditionally
         description = cut_text.first().second;
         auto num_lines = 1;
 

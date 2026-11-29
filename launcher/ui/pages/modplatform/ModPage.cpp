@@ -68,6 +68,8 @@ void ModPage::setFilterWidget(std::unique_ptr<ModFilterWidget>& widget)
 
     auto* old = m_ui->splitter->replaceWidget(0, widget.get());
     // because we replaced the widget we also need to delete it
+    if (old == m_ui->filterWidget)
+        m_ui->filterWidget = nullptr;
 
     delete old;
 

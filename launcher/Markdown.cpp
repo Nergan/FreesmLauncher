@@ -22,10 +22,13 @@ QString markdownToHTML(const QString& markdown)
 {
     const QByteArray markdownData = markdown.toUtf8();
     char* buffer = cmark_markdown_to_html(markdownData.constData(), markdownData.length(), CMARK_OPT_NOBREAKS | CMARK_OPT_UNSAFE);
+    if (!buffer)
+        return {};
 
-    QString htmlStr(buffer);
-
-    free(buffer);
-
+    // cmark.dll is linked to a different CRT than this executable.
+    // free() then raises STATUS_HEAP_CORRUPTION when a mod description is shown.
+    const QString htmlStr = QString::fromUtf8(buffer);
+    if (cmark_mem* allocator = cmark_get_default_mem_allocator())
+        allocator->free(buffer);
     return htmlStr;
 }

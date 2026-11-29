@@ -150,7 +150,9 @@ void ResourcePage::openedImpl()
 {
     if (!supportsFiltering()) {
         m_ui->resourceFilterButton->setVisible(false);
-        m_ui->filterWidget->hide();
+        // setFilterWidget() replaces and deletes the placeholder, so m_ui->filterWidget is stale.
+        if (auto* filter = m_ui->splitter->widget(0))
+            filter->hide();
     }
 
     //: String in the search bar of the mod downloading dialog
