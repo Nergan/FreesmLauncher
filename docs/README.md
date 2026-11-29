@@ -48,6 +48,10 @@ Based on Prism Launcher **11.1.1**
 
 ## Features
 
+- This fork adds three things on branch `nargan/features` that Freesm Launcher does not have:
+  - Deleting many mods at once no longer crashes when a background parse finishes after those files are already gone
+  - **All platforms** runs one search across Modrinth, CurseForge and Nexus, merges listings that share a slug or a name, and lets you pick which page to download
+  - Nexus Mods is a provider. The free API does not return a download URL, so a Nexus result opens the mod's page on the website
 - Offline mode doesn't require signing in with a Microsoft account anymore
 - [Ely.by](https://ely.by/) can be used as an account auth option, providing a seamless integration with Minecraft. You will see your Minecraft skin anywhere without any mods or plugins
 - Custom authentication server support
